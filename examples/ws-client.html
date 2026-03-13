@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>postgres-realtime-server — WebSocket Client</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 2rem; }
+    h1 { margin-bottom: 1rem; font-size: 1.5rem; }
+    #status { margin-bottom: 1rem; font-weight: bold; }
+    .connected { color: #4ade80; }
+    .disconnected { color: #f87171; }
+    #events { max-height: 70vh; overflow-y: auto; background: #1e293b; border-radius: 8px; padding: 1rem; }
+    .event { margin-bottom: 0.75rem; padding: 0.75rem; background: #334155; border-radius: 6px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; }
+    .event .time { color: #94a3b8; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>🔌 postgres-realtime-server — Live Events</h1>
+  <div id="status" class="disconnected">⏳ Connecting...</div>
+  <div id="events"></div>
+
+  <script>
+    const WS_URL = "ws://localhost:8080";
+    const statusEl = document.getElementById("status");
+    const eventsEl = document.getElementById("events");
+
+    function connect() {
+      const ws = new WebSocket(WS_URL);
+
+      ws.onopen = () => {
+        statusEl.textContent = "✅ Connected";
+        statusEl.className = "connected";
+      };
+
+      ws.onmessage = (e) => {
+        let data;
+        try { data = JSON.parse(e.data); } catch { data = e.data; }
+        const div = document.createElement("div");
+        div.className = "event";
+        div.innerHTML =
+          `<span class="time">${new Date().toLocaleTimeString()}</span>\n` +
+          JSON.stringify(data, null, 2);
+        eventsEl.prepend(div);
+      };
+
+      ws.onclose = () => {
+        statusEl.textContent = "❌ Disconnected — reconnecting in 3s...";
+        statusEl.className = "disconnected";
+        setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => {};
+    }
+
+    connect();
+  </script>
+</body>
+</html>
