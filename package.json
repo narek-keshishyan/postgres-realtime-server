@@ -1,6 +1,7 @@
 {
   "name": "postgres-realtime-server",
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Realtime event streaming system using PostgreSQL LISTEN/NOTIFY and WebSockets",
   "main": "dist/server.js",
   "scripts": {
