@@ -1,5 +1,7 @@
 # postgres-realtime-server
 
+[![CI](https://github.com/narek-keshishyan/postgres-realtime-server/actions/workflows/ci.yml/badge.svg)](https://github.com/narek-keshishyan/postgres-realtime-server/actions/workflows/ci.yml)
+
 Realtime event streaming system using **PostgreSQL LISTEN/NOTIFY** and **WebSockets**.
 
 When a row is inserted into the `users` table, PostgreSQL fires a trigger that calls `pg_notify`. A dedicated Node.js listener picks up the notification and the event dispatcher broadcasts it to every connected WebSocket client — all in real time.
@@ -66,6 +68,9 @@ postgres-realtime-server/
 ├── examples/
 │   ├── ws-client.js               # Node.js WebSocket client example
 │   └── ws-client.html             # Browser WebSocket client example
+├── test/
+│   ├── *.test.ts                  # Unit tests (dispatcher, WebSocket server)
+│   └── integration/               # End-to-end tests against real PostgreSQL
 ├── docker-compose.yml             # PostgreSQL container
 ├── .env                           # Environment variables
 ├── tsconfig.json
@@ -209,6 +214,24 @@ EXECUTE FUNCTION notify_user_created();
 | `POSTGRES_DB`       | `realtime_db`  | PostgreSQL database name   |
 | `HTTP_PORT`         | `3000`         | Express HTTP server port   |
 | `WS_PORT`           | `8080`         | WebSocket server port      |
+
+---
+
+## Testing
+
+```bash
+npm test                  # unit tests: event dispatcher + WebSocket server (no database needed)
+npm run test:integration  # integration tests: needs PostgreSQL (docker compose up -d)
+```
+
+The integration suite applies `sql/schema.sql` to the database named by the `POSTGRES_*` variables and checks the whole path end to end:
+- the trigger publishes the inserted row on `user_created`;
+- other channels are ignored;
+- a multi-row `INSERT` arrives in commit order;
+- a rolled-back `INSERT` sends nothing;
+- an `INSERT` reaches a connected WebSocket client.
+
+CI runs the unit tests on Node 22 and 24, and the integration tests against a PostgreSQL 16 service container.
 
 ---
 
